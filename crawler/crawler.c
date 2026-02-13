@@ -26,55 +26,164 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <limits.h>
+#include <stdbool.h>
 #include "bag.h"
 #include "hashtable.h"
 #include "webpage.h"
 #include "crawler.h"
+#include "mem.h"
+#include "pagedir.h"
+
+//global variables
+int docID = 0;
 
 //local function declarations
 static int string_to_int(const char *string, int *out);
+static void item_delete(void* todelete);
 
 
 /* parses arguments and initializes other modules*/
 int main(int argc, char *argv[]){
 
+    //parsing the arguments
+    char *seedURL;
+    char *pageDirectory;
+    int maxDepth;
+    parseArgs(argc, argv, &seedURL, &pageDirectory, &maxDepth);
+    
+    //running the crawl function
+    crawl(seedURL, pageDirectory, maxDepth);
+    
+    return 0;
+
+}
+
+static void parseArgs(const int argc, char* argv[], char** seedURL, char** pageDirectory, int* maxDepth){
     if (argc != 4){ // input count check for crawler command line arguments
-        fprintf(stderr, "Input ErrorCrawler takes 3 arguments-- seedURL pageDirectory maxDepth\n");
-        return 1;
+        fprintf(stderr, "Input Error: Crawler takes 3 arguments-- seedURL pageDirectory maxDepth\n");
+        exit(1);
     }
 
     //extracting arguments
-    char *seedURL = argv[1];
-    char *pageDirectory = argv[2];
+    *seedURL = argv[1];
+    *pageDirectory = argv[2];
     char *maxDepthString = argv[3];
 
+    if (seedURL==NULL || pageDirectory==NULL || maxDepthString ){
+        fprintf(stderr, "Input Error: NULL argument\n");
+        exit(1);
+    }
+
     //converting max depth into an integer using our local function 
-    int maxDepth;
-    if (string_to_int(maxDepthString, &maxDepth) == 0){
-        fprintf(stderr, "Input maxDepth must be a valid integer\n");
-        return 1;
+    int maxDepthConvert;
+    if (string_to_int(maxDepthString, &maxDepthConvert) == 0){
+        fprintf(stderr, "Input Error: maxDepth must be a valid integer\n");
+        exit(1);
     }
-    
-    //creating datastructures
-    bag_t *toCrawl = bag_new();
+    *maxDepth = maxDepthConvert;
 
-    int hashtableSize = 200;
-    hashtable_t *seenURLs = hashtable_new(hashtableSize);
 
-    if(toCrawl == NULL || seenURLs == NULL){
-        fprintf(stderr, "Error initializing datastructures\n");
-        return 1;
+    int depthLimit = 30;
+    if (maxDepth > depthLimit || maxDepth < 0){
+        fprintf(stderr, "Input Error: maxDepth must be a between 0 and %s\n", depthLimit);
+        exit(1);
     }
 
-    // setting datastructure's initial state
-    
-
-    return 0;
+    //initializaing stuff required for pagedir modules
+    if(!pagedir_init(pageDirectory)){
+        fprintf(stderr, "Error initializing page directory");
+        exit(1);
+    }
 
 }
 
 
 
+static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
+        
+    //creating datastructures
+    bag_t *toCrawl = bag_new();
+    // mem_assert(toCrawl, "Error initializing bag\n"); // TODO: figure out if we need mem_assert here
+
+    int hashtableSize = 200;
+    hashtable_t *seenURLs = hashtable_new(hashtableSize);
+    // mem_assert(seenURLs, "Error initializing hashtable\n");  
+
+    if(toCrawl == NULL || seenURLs == NULL){
+        fprintf(stderr, "Error initializing datastructures\n");
+        exit(1);
+    }
+
+    // adding the webpage from the seed URL to the bag
+    webpage_t *seedPage = webpage_new(seedURL, 0, NULL); 
+
+    // adding the seedURL to our hashtable -- as a key we are using the URL and as a value using the document ID
+    if (!hashtable_insert(seenURLs, seedURL, docID) || seedPage==NULL){ 
+        fprintf(stderr, "Error populating datastructures\n");
+        hashtable_delete(seenURLs, item_delete); //deleting the hashtable for memory management
+        exit(1);
+    }
+
+    // starting the crawl algorithm
+    while(true){
+        //extracting the next page from the bag
+        webpage_t *nextPage = bag_extract(toCrawl);
+
+        //if the bag is empty we exit the loop
+        if (nextPage == NULL) { break; }
+
+        //getting the HTML from the webpage
+        if (webpage_fetch(nextPage)){ // if the fetch was successful
+            //save teh webpage to pageDirectory
+            pagedir_save(nextPage, pageDirectory, hashtable_find(seenURLs, webpage_getURL(nextPage)) );
+
+            //if the webpage is not at maxtepth, pageScn that HTML
+            if (webpage_getDepth(nextPage)){
+                pageScan(nextPage, toCrawl, seenURLs);
+            }
+        }
+        webpage_delete(nextPage);
+
+    }
+    //delete the hashtable
+    hashtable_delete(seenURLs, item_delete);
+    seenURLs=NULL;
+    
+    //delete the bag
+    bag_delete(toCrawl, item_delete);
+    toCrawl=NULL;
+}
+
+
+
+static void pageScan(webpage_t* page, bag_t* pagesToCrawl, hashtable_t* pagesSeen){
+    // while there is another URL in the page
+    int pos = 0;
+    while (true){
+        //getting next URL in the page
+        char* nextURL = webpage_getNextURL(page, &pos);
+        if (nextURL == NULL){ break; }
+        // if that URL is Internal,
+        if (isInternalURL(normalizeURL(nextURL))){
+            //	 insert the webpage into the hashtable
+            docID++;
+            if (hashtable_insert(pagesSeen, nextURL, docID)){
+                //create a webpage_t for it
+                webpage_t *newPage = webpage_new(nextURL, webpage_getDepth(page), NULL);
+                if (newPage==NULL){
+                    fprintf(stderr, "Error creating a new page\n");
+                    exit(1);
+                }
+
+                //insert the webpage into the bag
+                bag_insert(pagesToCrawl, newPage);
+            }
+        }
+        // free the URL
+        free(nextURL);
+    }
+	
+}
 
 
 /*  puts the converted int in the pointer passed in
@@ -94,4 +203,9 @@ static int string_to_int(const char *string, int *out) {
 
     *out = (int)v;
     return 1;
+}
+
+// this function is reqired to free hashtable items of type string
+static void item_delete(void* todelete){
+    free(todelete);
 }
