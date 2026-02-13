@@ -2,6 +2,7 @@
 #define __PAGEDIR_H
 
 #include <stdio.h>
+#include <stdbool.h>
 #include "bag.h"
 #include "webpage.h"
 /*
