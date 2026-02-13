@@ -34,6 +34,27 @@ bool pagedir_init(const char* pageDirectory){
 
 
 void pagedir_save(const webpage_t* page, const char* pageDirectory, const int docID){
+    char buffer[32];
+    if (snprintf(buffer, sizeof(buffer), "%d", docID) < 0) {
+        fprintf(stderr, "Error converting docID to string\n");
+        exit(1);
+    }
 
+    char path[strlen(pageDirectory) + strlen(buffer) + 2];
+    if (snprintf(path, sizeof(path), "%s/%s", pageDirectory, buffer) < 0) {
+        fprintf(stderr, "Error building path\n");
+        exit(1);
+    }
+
+
+    FILE *fp = fopen(path, "w");
+    if (fp==NULL){
+        fprintf(stderr, "Error with filepath in pagedir_save\n");
+        exit(1);
+    }
+
+    fprintf( fp, "%s\n%d\n", webpage_getURL(page), webpage_getDepth(page));
+    fprintf(fp, webpage_getHTML(page));
+    fclose(fp);
 }
 

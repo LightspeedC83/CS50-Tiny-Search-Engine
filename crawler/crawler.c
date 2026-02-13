@@ -24,8 +24,9 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <errno.h>
-#include <limits.h>
+#include <errno.h> // needed for str_to_int local function
+#include <limits.h> // also needed for "    "       "
+#include <unistd.h> //needed for sleep(1) one second pause
 #include <stdbool.h>
 #include "bag.h"
 #include "hashtable.h"
@@ -131,6 +132,8 @@ static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
 
         //if the bag is empty we exit the loop
         if (nextPage == NULL) { break; }
+        
+        sleep(1); //pause for one second
 
         //getting the HTML from the webpage
         if (webpage_fetch(nextPage)){ // if the fetch was successful
@@ -138,7 +141,7 @@ static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
             pagedir_save(nextPage, pageDirectory, hashtable_find(seenURLs, webpage_getURL(nextPage)) );
 
             //if the webpage is not at maxtepth, pageScn that HTML
-            if (webpage_getDepth(nextPage)){
+            if (webpage_getDepth(nextPage) < maxDepth){
                 pageScan(nextPage, toCrawl, seenURLs);
             }
         }
@@ -163,8 +166,14 @@ static void pageScan(webpage_t* page, bag_t* pagesToCrawl, hashtable_t* pagesSee
         //getting next URL in the page
         char* nextURL = webpage_getNextURL(page, &pos);
         if (nextURL == NULL){ break; }
+        //normalizeing url
+        char *normalizedURL = normalizeURL(nextURL);
+        if (normalizedURL==NULL){
+            fprintf(stderr, "failed to normalize URL\n");
+            exit(1);
+        }
         // if that URL is Internal,
-        if (isInternalURL(normalizeURL(nextURL))){
+        if (isInternalURL(normalizedURL)){
             //	 insert the webpage into the hashtable
             docID++;
             if (hashtable_insert(pagesSeen, nextURL, docID)){
