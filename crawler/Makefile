@@ -3,12 +3,12 @@ CFLAGS = -Wall -pedantic -std=c11 -ggdb -I../libcs50 -I../common
 MAKE = make
 
 PROG = crawler
-OBJS = crawler.o ../libcs50/bag.o ../libcs50/hashtable.o ../libcs50/webpage.o
+OBJS = crawler.o ../libcs50/bag.o ../libcs50/hashtable.o ../libcs50/webpage.o ../libcs50/file.o ../libcs50/mem.o ../libcs50/hash.o
 COMMONLIB = ../common/common.a
 
 all: $(PROG)
 
-$(PROG): $(OBJS) $(COMMONLIB)
+crawler: $(OBJS) $(COMMONLIB)
 	$(CC) $(CFLAGS) $(OBJS) $(COMMONLIB) -o $(PROG)
 
 crawler.o: crawler.c crawler.h

@@ -1,8 +1,13 @@
+/*
+*   pagdir.c    Charles Lowney      CS 50, Lab 4 
+*   
+*/
+
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
-#include <errno.h>
-#include "bag.h"
+#include <errno.h> //needed for mkdir error checking
+#include <sys/stat.h> //needed for mkdir
 #include "webpage.h"
 #include "pagedir.h"
 
@@ -54,7 +59,7 @@ void pagedir_save(const webpage_t* page, const char* pageDirectory, const int do
     }
 
     fprintf( fp, "%s\n%d\n", webpage_getURL(page), webpage_getDepth(page));
-    fprintf(fp, webpage_getHTML(page));
+    fprintf(fp, "%s", webpage_getHTML(page));
     fclose(fp);
 }
 
