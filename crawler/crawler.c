@@ -27,6 +27,7 @@
 #include <errno.h> // needed for str_to_int local function
 #include <limits.h> // also needed for "    "       "
 #include <stdbool.h>
+#include <string.h>
 #include "bag.h"
 #include "hashtable.h"
 #include "webpage.h"
@@ -151,6 +152,7 @@ static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
     while(true){
         //extracting the next page from the bag
         webpage_t *nextPage = bag_extract(toCrawl);
+        // printf("debug: extracted page from bag\n");
 
         //if the bag is empty we exit the loop
         if (nextPage == NULL) { break; }
@@ -161,6 +163,7 @@ static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
             char *nextPageURL = webpage_getURL(nextPage);
             //save teh webpage to pageDirectory
             char* normalizedNextPageURL = normalizeURL(nextPageURL);
+            // printf("debug: %s\n", normalizedNextPageURL);
             int *nextPageIDPointer = hashtable_find(seenURLs, normalizedNextPageURL); 
             free(normalizedNextPageURL);
             normalizedNextPageURL=NULL;
@@ -170,12 +173,16 @@ static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
                 exit(1);
             }
 
+            // printf("debug: writing directory\n");
             pagedir_save(nextPage, pageDirectory,  *nextPageIDPointer);
 
             //if the webpage is not at maxdepth, pageScn that HTML
             if (webpage_getDepth(nextPage) < maxDepth){
                 pageScan(nextPage, toCrawl, seenURLs);
             }
+        }
+        else{
+            // printf("debug: failed fetch on %s\n", webpage_getURL(nextPage));
         }
         webpage_delete(nextPage);
 
@@ -212,7 +219,7 @@ static void pageScan(webpage_t* page, bag_t* pagesToCrawl, hashtable_t* pagesSee
             free(normalizedURL);
             continue;
         }
-
+        
         // if that URL is Internal,
         if (isInternalURL(normalizedURL)){
             //	 insert the webpage into the hashtable
@@ -224,11 +231,14 @@ static void pageScan(webpage_t* page, bag_t* pagesToCrawl, hashtable_t* pagesSee
                 exit(1);
             }
             //marking URL as seend and inserting the page into the bag
-            docID++;
-            *newID = docID;
+            
             if (hashtable_insert(pagesSeen, normalizedURL, newID)){ //if insert is successful
+                //incrementing doc id and updating newID with it if successful insert
+                docID++;
+                *newID = docID;
+
                 //create a webpage_t for it at parent depth +1
-                webpage_t *newPage = webpage_new(nextURL, webpage_getDepth(page)+1, NULL);
+                webpage_t *newPage = webpage_new(normalizedURL, webpage_getDepth(page)+1, NULL);
                 if (newPage==NULL){
                     fprintf(stderr, "Error creating a new page\n");
                     free(normalizedURL);
@@ -239,11 +249,19 @@ static void pageScan(webpage_t* page, bag_t* pagesToCrawl, hashtable_t* pagesSee
 
                 //insert the webpage into the bag
                 bag_insert(pagesToCrawl, newPage);
-            } else{ free(newID); }
-            free(normalizedURL);
+                // printf("debug: inserted page into bag\n");
+                normalizedURL = NULL;
+            } else{ 
+                free(newID); 
+            }
+            
         } else{ free(normalizedURL); }
         // free the URL
-        free(nextURL);
+        if (nextURL != NULL){
+            free(nextURL);
+            nextURL = NULL;
+        }
+        
     }
 	
 }

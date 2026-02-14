@@ -5,9 +5,6 @@
 
 make crawler
 
-# testing valgrind
-# make valgrind
-
 #testing that crawler rejects wrong number of inputs
 ./crawler one two three four
 
@@ -29,24 +26,38 @@ make crawler
 ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../this/directory/doesnot/exist 0
 
 
+# testing crawler with random seeds from inside the URL
+
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters/A.html ../data/letters 3
+
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters/B.html ../data/letters 3
+
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters/E.html ../data/letters 3
+
 
 # testing crawler on the letters direcrotry of the site
-valgrind --leak-check=full --show-leak-kinds=all ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 1
 
-# ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 0
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters/index.html ../data/letters 0
 
-# ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 1
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters/index.html ../data/letters 1
 
-# ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 1
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters/index.html ../data/letters 3
 
-# # ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 10
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters/index.html ../data/letters 10
 
-# # testing crawler on the toscrape direcrotry of the site
-# ./crawler http://cs50tse.cs.dartmouth.edu/tse/toscrape ../data/toscrape 0
+# testing crawler on the toscrape direcrotry of the site
+./crawler http://cs50tse.cs.dartmouth.edu/tse/toscrape/index.html ../data/toscrape 0
 
-# ./crawler http://cs50tse.cs.dartmouth.edu/tse/toscrape ../data/toscrape 1
+./crawler http://cs50tse.cs.dartmouth.edu/tse/toscrape/index.html ../data/toscrape 1
 
-# # testing the crawler on the wikipedia directory of the site
-# ./crawler http://cs50tse.cs.dartmouth.edu/tse/wikipedia ../data/wikipedia 0
+# testing crawler on the wikipedia direcrotry of the site
+./crawler http://cs50tse.cs.dartmouth.edu/tse/wikipedia/index.html ../data/wikipedia 0
 
-# ./crawler http://cs50tse.cs.dartmouth.edu/tse/wikipedia  ../data/wikipedia 1
+./crawler http://cs50tse.cs.dartmouth.edu/tse/wikipedia/index.html ../data/wikipedia 1
+
+
+# valgrind test
+make valgrind
+
+valgrind --leak-check=full --show-leak-kinds=all ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters/index.html ../data/letters 3
+
