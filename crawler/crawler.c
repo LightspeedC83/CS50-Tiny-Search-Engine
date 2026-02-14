@@ -26,17 +26,16 @@
 #include <stdlib.h>
 #include <errno.h> // needed for str_to_int local function
 #include <limits.h> // also needed for "    "       "
-#include <unistd.h> //needed for sleep(1) one second pause
+// #include <unistd.h> //needed for sleep(1) one second pause
 #include <stdbool.h>
 #include "bag.h"
 #include "hashtable.h"
 #include "webpage.h"
 #include "crawler.h"
-#include "mem.h"
 #include "pagedir.h"
 
 //global variables
-int docID = 0;
+int docID = 1;
 
 //local function declarations
 static int string_to_int(const char *string, int *out);
@@ -70,7 +69,7 @@ static void parseArgs(const int argc, char* argv[], char** seedURL, char** pageD
     *pageDirectory = argv[2];
     char *maxDepthString = argv[3];
 
-    if (seedURL==NULL || pageDirectory==NULL || maxDepthString ){
+    if (seedURL==NULL || pageDirectory==NULL || maxDepthString == NULL){
         fprintf(stderr, "Input Error: NULL argument\n");
         exit(1);
     }
@@ -84,17 +83,33 @@ static void parseArgs(const int argc, char* argv[], char** seedURL, char** pageD
     *maxDepth = maxDepthConvert;
 
 
-    int depthLimit = 30;
-    if (maxDepth > depthLimit || maxDepth < 0){
-        fprintf(stderr, "Input Error: maxDepth must be a between 0 and %s\n", depthLimit);
+    int depthLimit = 10;
+    if (*maxDepth > depthLimit || *maxDepth < 0){
+        fprintf(stderr, "Input Error: maxDepth must be a between 0 and %d\n", depthLimit);
         exit(1);
     }
 
     //initializaing stuff required for pagedir modules
-    if(!pagedir_init(pageDirectory)){
+    if(!pagedir_init(*pageDirectory)){
         fprintf(stderr, "Error initializing page directory");
         exit(1);
     }
+
+     //verifying that the seed URL is internal
+    //normalizeing url in order to do that^
+    char *normalizedSeedURL = normalizeURL(*seedURL);
+    if (normalizedSeedURL==NULL){
+        fprintf(stderr, "failed to normalize Seed URL\n");
+        exit(1);
+    }
+    // if seed URL isn't Internal
+    if (!isInternalURL(normalizedSeedURL)){
+        fprintf(stderr, "Seed URL must be internal\n");
+        free(normalizedSeedURL);
+        exit(1);
+    }
+    free(normalizedSeedURL);
+
 
 }
 
@@ -104,11 +119,9 @@ static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
         
     //creating datastructures
     bag_t *toCrawl = bag_new();
-    // mem_assert(toCrawl, "Error initializing bag\n"); // TODO: figure out if we need mem_assert here
 
     int hashtableSize = 200;
     hashtable_t *seenURLs = hashtable_new(hashtableSize);
-    // mem_assert(seenURLs, "Error initializing hashtable\n");  
 
     if(toCrawl == NULL || seenURLs == NULL){
         fprintf(stderr, "Error initializing datastructures\n");
@@ -117,13 +130,21 @@ static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
 
     // adding the webpage from the seed URL to the bag
     webpage_t *seedPage = webpage_new(seedURL, 0, NULL); 
+    bag_insert(toCrawl, seedPage);
 
     // adding the seedURL to our hashtable -- as a key we are using the URL and as a value using the document ID
-    if (!hashtable_insert(seenURLs, seedURL, docID) || seedPage==NULL){ 
+    int* seedID = malloc(sizeof(int)); 
+    *seedID = 1; 
+
+    char *normalizedSeedURL = normalizeURL(seedURL);
+    if (!hashtable_insert(seenURLs, normalizedSeedURL, seedID) || seedPage==NULL){ 
         fprintf(stderr, "Error populating datastructures\n");
         hashtable_delete(seenURLs, item_delete); //deleting the hashtable for memory management
+        bag_delete(toCrawl, webpage_delete);
+        webpage_delete(seedPage);
         exit(1);
     }
+    free(normalizedSeedURL);
 
     // starting the crawl algorithm
     while(true){
@@ -132,15 +153,25 @@ static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
 
         //if the bag is empty we exit the loop
         if (nextPage == NULL) { break; }
-        
-        sleep(1); //pause for one second
 
         //getting the HTML from the webpage
         if (webpage_fetch(nextPage)){ // if the fetch was successful
+            
+            char *nextPageURL = webpage_getURL(nextPage);
             //save teh webpage to pageDirectory
-            pagedir_save(nextPage, pageDirectory, hashtable_find(seenURLs, webpage_getURL(nextPage)) );
+            char* normalizedNextPageURL = normalizeURL(nextPageURL);
+            int *nextPageIDPointer = hashtable_find(seenURLs, normalizedNextPageURL); 
+            free(normalizedNextPageURL);
+            normalizedNextPageURL=NULL;
 
-            //if the webpage is not at maxtepth, pageScn that HTML
+            if (nextPageIDPointer == NULL){
+                fprintf(stderr, "error getting ID from hashtable\n");
+                exit(1);
+            }
+
+            pagedir_save(nextPage, pageDirectory,  *nextPageIDPointer);
+
+            //if the webpage is not at maxdepth, pageScn that HTML
             if (webpage_getDepth(nextPage) < maxDepth){
                 pageScan(nextPage, toCrawl, seenURLs);
             }
@@ -153,7 +184,7 @@ static void crawl(char* seedURL, char* pageDirectory, const int maxDepth){
     seenURLs=NULL;
     
     //delete the bag
-    bag_delete(toCrawl, item_delete);
+    bag_delete(toCrawl, webpage_delete);
     toCrawl=NULL;
 }
 
@@ -166,28 +197,50 @@ static void pageScan(webpage_t* page, bag_t* pagesToCrawl, hashtable_t* pagesSee
         //getting next URL in the page
         char* nextURL = webpage_getNextURL(page, &pos);
         if (nextURL == NULL){ break; }
+
         //normalizeing url
         char *normalizedURL = normalizeURL(nextURL);
-        if (normalizedURL==NULL){
-            fprintf(stderr, "failed to normalize URL\n");
-            exit(1);
+        if (normalizedURL==NULL){ // this is not a fatal error and program shouldn't exit, instead we ignore this URL and continue
+            fprintf(stderr, "failed to normalize URL: %s\n", nextURL); 
+            free(nextURL);
+            continue;
         }
+
+        if (hashtable_find(pagesSeen, normalizedURL) != NULL){ //if the URL is already seen in the hashtable we skip it
+            free(nextURL);
+            free(normalizedURL);
+            continue;
+        }
+
         // if that URL is Internal,
         if (isInternalURL(normalizedURL)){
             //	 insert the webpage into the hashtable
+            int *newID = malloc(sizeof(int));
+            if (newID == NULL){
+                fprintf(stderr, "error allocating int ID key\n"); 
+                free(normalizedURL);
+                free(nextURL);
+                exit(1);
+            }
+            //marking URL as seend and inserting the page into the bag
             docID++;
-            if (hashtable_insert(pagesSeen, nextURL, docID)){
-                //create a webpage_t for it
-                webpage_t *newPage = webpage_new(nextURL, webpage_getDepth(page), NULL);
+            *newID = docID;
+            if (hashtable_insert(pagesSeen, normalizedURL, newID)){ //if insert is successful
+                //create a webpage_t for it at parent depth +1
+                webpage_t *newPage = webpage_new(nextURL, webpage_getDepth(page)+1, NULL);
                 if (newPage==NULL){
                     fprintf(stderr, "Error creating a new page\n");
+                    free(normalizedURL);
+                    free(nextURL);
+                    free(newID);
                     exit(1);
                 }
 
                 //insert the webpage into the bag
                 bag_insert(pagesToCrawl, newPage);
-            }
-        }
+            } else{ free(newID); }
+            free(normalizedURL);
+        } else{ free(normalizedURL); }
         // free the URL
         free(nextURL);
     }
