@@ -91,7 +91,7 @@ static void parseArgs(const int argc, char* argv[], char** seedURL, char** pageD
 
     //initializaing stuff required for pagedir modules
     if(!pagedir_init(*pageDirectory)){
-        fprintf(stderr, "Error initializing page directory");
+        fprintf(stderr, "Error initializing page directory\n");
         exit(1);
     }
 

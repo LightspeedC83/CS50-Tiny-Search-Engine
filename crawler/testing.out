@@ -1,0 +1,55 @@
+#!/bin/bash
+
+# testing file for crawler
+# letters at depths 0,10, toscrape at depths 0,1, wikipedia at depths 0,1
+
+make crawler
+make: 'crawler' is up to date.
+
+#testing that crawler rejects wrong number of inputs
+./crawler one two three four
+Input Error: Crawler takes 3 arguments-- seedURL pageDirectory maxDepth
+
+./crawler one two
+Input Error: Crawler takes 3 arguments-- seedURL pageDirectory maxDepth
+
+#making sure that crawler rejects non internal urls
+./crawler http://en.wikipedia.org/wiki/James_Cook ../data/letters 1
+Seed URL must be internal
+
+# crawler rejects depths over maxdepth
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 35
+Input Error: maxDepth must be a between 0 and 10
+
+# crawler rejects negative depth
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters -1
+Input Error: maxDepth must be a valid integer
+
+#crawler rejects non integer depth
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters one
+Input Error: maxDepth must be a valid integer
+
+#crawler rejects bad file path
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../this/directory/doesnot/exist 0
+Error initializing page directory
+
+
+
+# testing crawler on the letters direcrotry of the site
+./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 0
+munmap_chunk(): invalid pointer
+./testing.sh: line 31: 3427116 Aborted                 (core dumped) ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 0
+
+# ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 1
+
+# # ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 10
+
+# # testing crawler on the toscrape direcrotry of the site
+# ./crawler http://cs50tse.cs.dartmouth.edu/tse/toscrape ../data/toscrape 0
+
+# ./crawler http://cs50tse.cs.dartmouth.edu/tse/toscrape ../data/toscrape 1
+
+# # testing the crawler on the wikipedia directory of the site
+# ./crawler http://cs50tse.cs.dartmouth.edu/tse/wikipedia ../data/wikipedia 0
+
+# ./crawler http://cs50tse.cs.dartmouth.edu/tse/wikipedia  ../data/wikipedia 1

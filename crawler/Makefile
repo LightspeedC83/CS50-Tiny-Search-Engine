@@ -18,7 +18,7 @@ $(COMMONLIB):
 	$(MAKE) -C ../common
 
 VALGRIND = valgrind --leak-check=full --show-leak-kinds=all
-ARGS ?= http://cs50tse.cs.dartmouth.edu/tse/letters/index.html ../data/letters 1
+ARGS ?= http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 1
 
 valgrind: $(PROG)
 	$(VALGRIND) ./$(PROG) $(ARGS)
