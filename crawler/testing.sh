@@ -6,7 +6,7 @@
 make crawler
 
 # testing valgrind
-make valgrind
+# make valgrind
 
 #testing that crawler rejects wrong number of inputs
 ./crawler one two three four
@@ -31,9 +31,11 @@ make valgrind
 
 
 # testing crawler on the letters direcrotry of the site
-valgrind --leak-check=full --show-leak-kinds=all ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 0
+valgrind --leak-check=full --show-leak-kinds=all ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 1
 
-./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 0
+# ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 0
+
+# ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 1
 
 # ./crawler http://cs50tse.cs.dartmouth.edu/tse/letters ../data/letters 1
 

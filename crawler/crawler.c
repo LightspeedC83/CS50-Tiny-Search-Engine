@@ -26,7 +26,6 @@
 #include <stdlib.h>
 #include <errno.h> // needed for str_to_int local function
 #include <limits.h> // also needed for "    "       "
-// #include <unistd.h> //needed for sleep(1) one second pause
 #include <stdbool.h>
 #include "bag.h"
 #include "hashtable.h"
@@ -108,7 +107,9 @@ static void parseArgs(const int argc, char* argv[], char** seedURL, char** pageD
         free(normalizedSeedURL);
         exit(1);
     }
-    free(normalizedSeedURL);
+    
+    *seedURL = normalizedSeedURL;
+    //caller must free ^^ later
 
 
 }
