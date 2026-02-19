@@ -1,3 +1,8 @@
+/*
+*   header file for indexer program
+*   LAB 5   Charles Lowney  2/18/26
+*/
+
 
 #ifndef INDEXER__H
 #define INDEXER__H
@@ -12,7 +17,7 @@
 * --- if successful, 
 * ----- passes the webpage and docID to indexPage
 */
-void indexBuild();
+void indexBuild(char* pageDirectory, char *indexFilename);
 
 
 /*
