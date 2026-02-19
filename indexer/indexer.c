@@ -79,7 +79,7 @@ void indexBuild(char *pageDirectory, char *indexFilename){
         }
 
         //now we have pageFile, it exists and we can work with it
-
+        
         fclose(pageFile);
 
     }

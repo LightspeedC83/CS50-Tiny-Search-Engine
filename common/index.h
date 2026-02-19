@@ -21,11 +21,20 @@
 #include <stdbool.h>
 
 /*
-Inserts a word into the hashtable
+Creates the index
+User is responsible for calling index_deleteIndex() to free memory this method allocates.
 */
+bool index_initializeIndex(int hashtableSize);
 
-bool index_insertItem(hashtable_t index, char *word, int docID);
+/*
+Inserts a word into the hashtable
+returns true on success, false on failure (or if index has not been initialized)
+*/
+bool index_insertItem(char *word, int docID);
 
-
+/*
+deletes the index datastructure, preforming all necessary frees etc. 
+*/
+void index_deleteIndex();
 
 #endif
