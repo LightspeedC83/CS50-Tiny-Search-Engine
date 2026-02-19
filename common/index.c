@@ -14,12 +14,19 @@
 #include "counters.h"
 #include <stdbool.h>
 
+
+//local function declartation:
+static void writeIndex_ht_helper(void *arg, char* key, void *value);
+static void writeIndex_ctrs_helper(void *arg, int key, int count);
+
+//global variables
 hashtable_t *index;
 
 bool index_initializeIndex(int hashtableSize){
     index = hashtable_new(hashtableSize);
     return index != NULL;
 }
+
 
 bool index_insertItem(char *word, int docID){
     if (index==NULL){
@@ -42,6 +49,27 @@ bool index_insertItem(char *word, int docID){
 
     return true;
 
+}
+
+
+void index_writeIndex(FILE *indexFile){
+    hashtable_iterate(index, indexFile, writeIndex_ht_helper);
+}
+
+// helper function for write index
+static void writeIndex_ht_helper(void *arg, char* key, void *value){
+    FILE *fp = (FILE *)arg; // have to typecast to FILE*
+    fprintf(fp, "%s", key); // printing the word
+
+    counters_t *ctrs = (counters_t*)value; //have to typecast to counters_t
+    counters_iterate(ctrs, fp, writeIndex_ctrs_helper);
+    fprintf(fp, "\n");
+}
+
+//helper function for write index
+static void writeIndex_ctrs_helper(void *arg, int key, int count){
+    FILE *fp = (FILE *)arg; // have to typecast to FILE*
+    fprintf(fp, " %d %d", key, count);
 }
 
 void index_deleteIndex(){

@@ -3,6 +3,9 @@
 #include <string.h>
 #include <stdbool.h>
 #include "indexer.h"
+#include "webpage.h"
+#include "word.h"
+#include "index.h"
 
 //local function declarations
 char* int_to_str(int x);
@@ -46,48 +49,84 @@ int main(int argc, char *argv[]){
     }
 
 
+    
+    index_initializeIndex(900); // creating index datastructure
+
     // Building the index
-    indexBuild(pageDirectory, indexFilename);
+    indexBuild(pageDirectory);
+
+    index_writeIndex(indexFile); //saving the index datastructure
+    fclose(indexFile); // close the index file
+
+    index_deleteIndex(); // deleting indexdatastructure
     
 }
 
 
-void indexBuild(char *pageDirectory, char *indexFilename){
+void indexBuild(char *pageDirectory){
     //getting the first file from the pageDirectory
-    int num = 0;
+    int docID = 0;
 
     while (true){
-        num++; //incrementing our index lookup number
+        docID++; //incrementing our index lookup number
 
-        //converting the num to a string
-        char *numStr = int_to_str(num);
+        //converting the docID to a string
+        char *docIDStr = int_to_str(docID);
 
         //constructing the path name
-        char pageFP[strlen(pageDirectory)+strlen(numStr)+2];
-        fprintf(pageFP, sizeof(pageFP), "%s/%s", pageDirectory,numStr);
-        free(numStr); //we have to free the numStr !!
+        char pageFP[strlen(pageDirectory)+strlen(docIDStr)+2];
+        fprintf(pageFP, sizeof(pageFP), "%s/%s", pageDirectory,docIDStr);
+        free(docIDStr); //we have to free the docIDStr !!
         
         // trying to open the pageFP file
         FILE *pageFile = fopen(pageFP, "r");
         if (pageFile == NULL){ //if the crawler marker file exists
-            if (num==1){ //if pageDirectory/1 doesn't exist
+            if (docID==1){ //if pageDirectory/1 doesn't exist
                 fprintf(stderr, "Input Error: the pageDirectory does not have a pageDirectory/1 file; cannot index\n");
                 exit(1);
             } else{
-                break; //if num isn't 1, then we're at the end of the numbering of the files that exist in the pageDirectory/%d structure, and break out of the loop
+                break; //if docID isn't 1, then we're at the end of the numbering of the files that exist in the pageDirectory/%d structure, and break out of the loop
             }
         }
 
         //now we have pageFile, it exists and we can work with it
-        
+        // we get the website URL from the file
+        int bufferSize = 512;
+        char buffer[bufferSize];
+        char *url = fgets(buffer, bufferSize, pageFile);
+
+        webpage_t *page = webpage_new(url, 0, NULL);
+        if (webpage_fetch(page)){ // if the fetch is successful 
+            indexPage(page, docID);
+        } else{ //if the fetch failed
+            fprintf(stderr, "Error: Unable to frech html for webpage with docID %d", docID);
+        }
+        webpage_delete(page);
+
         fclose(pageFile);
 
     }
-
-    
-
-
 }
+
+
+void indexPage(webpage_t *page, int docID){
+    int pos = 0; 
+    while (true){
+        char* nextWord = webpage_getNextWord(page, pos); // getting the next word
+        if (nextWord == NULL){ break; } //if we're at the end of the page
+
+        if (strlen(nextWord) >= 3){ // if word is nontrivial
+            char *normalizedNextWord = normalizeWord(nextWord);
+            index_insertItem(normalizedNextWord, docID); //inserting into index. 
+            free(normalizedNextWord); //free word because hashtable copies it
+        }
+
+        // incremmenting posisiton, freeing the word, preparing to restart loop
+        pos++;
+        free(nextWord);
+    }
+}
+
 
 
 /*

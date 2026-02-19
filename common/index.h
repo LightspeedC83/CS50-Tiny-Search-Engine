@@ -16,9 +16,9 @@
 #ifndef INDEX__H
 #define INDEX__H
 
-#include "../libcs50/hashtable.h"
 #include "counters.h"
 #include <stdbool.h>
+#include <stdio.h>
 
 /*
 Creates the index
@@ -31,6 +31,12 @@ Inserts a word into the hashtable
 returns true on success, false on failure (or if index has not been initialized)
 */
 bool index_insertItem(char *word, int docID);
+
+/*
+given an open file, this function writes the index to it 
+This function will NOT close the file, user is responsible for that
+*/
+void index_writeIndex(FILE *indexFile);
 
 /*
 deletes the index datastructure, preforming all necessary frees etc. 

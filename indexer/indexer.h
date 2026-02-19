@@ -17,7 +17,7 @@
 * --- if successful, 
 * ----- passes the webpage and docID to indexPage
 */
-void indexBuild(char* pageDirectory, char *indexFilename);
+void indexBuild(char* pageDirectory);
 
 
 /*
@@ -30,6 +30,6 @@ void indexBuild(char* pageDirectory, char *indexFilename);
 * -----  adding the word to the index if needed
 * --- increments the count of occurrences of this word in this docID
 */
-void indexPage();
+void indexPage(webpage_t *page, int docID);
 
 #endif
