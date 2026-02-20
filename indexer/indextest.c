@@ -102,6 +102,8 @@ int main(int argc, char* argv[]){
     index_deleteIndex();
     fclose(oldIndexFile);
     fclose(newIndexFile);
+
+    return 0;
 }
 
 
