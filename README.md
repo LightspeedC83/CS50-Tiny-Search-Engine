@@ -1,6 +1,3 @@
-******************
-* EXTENSION USED *
-****************** 
 
 # CS50 TSE
 ##  Charles Lowney (LightspeedC83)
