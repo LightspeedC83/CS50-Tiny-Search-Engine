@@ -33,7 +33,14 @@ returns true on success, false on failure (or if index has not been initialized)
 bool index_insertItem(char *word, int docID);
 
 /*
-given an open file, this function writes the index to it 
+Inserts a initializes a word and counter pair to some value
+If the word already has this docID associated with it, whatever the count was will be overwritten
+returns true on success, false on failure (or if index has not been initialized)
+*/
+bool index_initializeItem(char *word, int docID, int count);
+
+/*
+given an open file (initialized for writing), this function writes the index to it 
 This function will NOT close the file, user is responsible for that
 */
 void index_writeIndex(FILE *indexFile);

@@ -118,6 +118,7 @@ void indexBuild(char *pageDirectory){
         char *html = malloc(size_html_part + 1); //allocating memory
         fread(html, 1, size_html_part, pageFile); //reading from start to end into our allocated memory
         html[size_html_part] = '\0'; //ending with a null terminating character
+        
         if (html==NULL){
             fprintf(stderr, "Error: unable to read html from file doc id %d", docID);
             exit(1);

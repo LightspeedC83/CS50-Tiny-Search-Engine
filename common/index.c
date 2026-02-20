@@ -53,6 +53,30 @@ bool index_insertItem(char *word, int docID){
 }
 
 
+bool index_initializeItem(char *word, int docID, int count){
+    if (index==NULL){
+        return false;
+    }
+
+    counters_t *ctrs = (counters_t*) hashtable_find(index, word);
+    if (ctrs == NULL) { // if this word is not yet in the hashtable
+        counters_t *newCtrs = counters_new(); //create new counters datastructure for it
+        if (newCtrs==NULL){  // if coutners creation fails
+            fprintf(stderr, "Error: failed to create a new counters datatstructure for %s", word);
+            return false;
+        }
+        counters_set(newCtrs, docID, count); // set the docID and count pair for the word
+        if (!hashtable_insert(index, word, newCtrs)){ return false; } // insert new counters into our index under the word
+
+
+    } else { // if the word already exists in the index
+        counters_set(ctrs, docID, count);
+    }
+
+    return true;
+}
+
+
 void index_writeIndex(FILE *indexFile){
     hashtable_iterate(index, indexFile, &writeIndex_ht_helper);
 }
