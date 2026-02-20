@@ -27,10 +27,11 @@ $(COMMONLIB):
 
 VALGRIND = valgrind --leak-check=full --show-leak-kinds=all
 ARGS ?= ../data/letters ../data/letters/lettersIndex
+TESTARGS ?= ../data/letters/lettersIndex ../data/letters/newlettersIndex
 
-valgrind: $(PROG)
+valgrind: $(PROG) indextest
 	$(VALGRIND) ./$(PROG) $(ARGS)
-
+	$(VALGRIND) ./indextest $(TESTARGS)
 
 clean:
 	rm -f $(PROG) *.o *~ core

@@ -23,6 +23,13 @@ returns true on success, false on failure (or if index has not been initialized)
 bool index_insertItem(char *word, int docID);
 
 /*
+Inserts a initializes a word and counter pair to some value
+If the word already has this docID associated with it, whatever the count was will be overwritten
+returns true on success, false on failure (or if index has not been initialized)
+*/
+bool index_initializeItem(char *word, int docID, int count);
+
+/*
 given an open file, this function writes the index to it 
 This function will NOT close the file, user is responsible for that
 */
@@ -41,4 +48,4 @@ char * normalizeWord(char *word);
 ```
 
 ## implementation 
-indexer uses the index.c module methods for creating and writing the index and uses word.c module for normalizing words.
+indexer uses the index.c module methods for creating and writing the index and uses word.c module for normalizing words. The index_initializeItem() function isn't used by the indexer but needs to be used by the indextest.c file to read created indexes
