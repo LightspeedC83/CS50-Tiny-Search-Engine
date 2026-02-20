@@ -19,7 +19,7 @@ $(COMMONLIB):
 	$(MAKE) -C ../common
 
 VALGRIND = valgrind --leak-check=full --show-leak-kinds=all
-ARGS ?= data/letters ../data/letters/lettersIndex
+ARGS ?= ../data/letters ../data/letters/lettersIndex
 
 valgrind: $(PROG)
 	$(VALGRIND) ./$(PROG) $(ARGS)

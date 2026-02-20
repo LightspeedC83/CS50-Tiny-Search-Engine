@@ -41,7 +41,7 @@ int main(int argc, char *argv[]){
     if (crawlerFile != NULL){ //if the crawler marker file exists
         fclose(crawlerFile); 
     } else { //if it doesn't
-        fprintf(stderr, "Input Error: PageDirectory not able to be verified as crawler-produced\n");
+        fprintf(stderr, "Input Error: PageDirectory '%s' not able to be verified as crawler-produced\n", crawlerFP);
         exit(1);
     }
 
@@ -96,15 +96,20 @@ void indexBuild(char *pageDirectory){
 
         //now we have pageFile, it exists and we can work with it
         // we get the website URL from the file
-        int bufferSize = 512;
+        int bufferSize = 1024;
         char buffer[bufferSize];
-        char *url = fgets(buffer, bufferSize, pageFile);
+        fgets(buffer, bufferSize, pageFile);
+        buffer[strcspn(buffer, "\n")] = '\0'; //replacing the newline at the end with string terminator
+
+        char *url = malloc(strlen(buffer) + 1);
+        strcpy(url, buffer);
+        
 
         webpage_t *page = webpage_new(url, 0, NULL);
         if (webpage_fetch(page)){ // if the fetch is successful 
             indexPage(page, docID);
         } else{ //if the fetch failed
-            fprintf(stderr, "Error: Unable to frech html for webpage with docID %d", docID);
+            fprintf(stderr, "Error: Unable to frech html for webpage %s with docID %d\n", url, docID);
         }
         webpage_delete(page);
 
