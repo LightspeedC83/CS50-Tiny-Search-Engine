@@ -101,16 +101,35 @@ void indexBuild(char *pageDirectory){
         fgets(buffer, bufferSize, pageFile);
         buffer[strcspn(buffer, "\n")] = '\0'; //replacing the newline at the end with string terminator
 
-        char *url = malloc(strlen(buffer) + 1);
-        strcpy(url, buffer);
-        
+        char *url = malloc(strlen(buffer) + 1); // we have to allocate memory for the url becasue webpage_delete tries to free the url
+        strcpy(url, buffer); //copying the url from the buffer into the allocated memory
 
-        webpage_t *page = webpage_new(url, 0, NULL);
-        if (webpage_fetch(page)){ // if the fetch is successful 
-            indexPage(page, docID);
-        } else{ //if the fetch failed
-            fprintf(stderr, "Error: Unable to frech html for webpage %s with docID %d\n", url, docID);
+        char tmp[1024];
+        fgets(tmp, sizeof(tmp), pageFile);  // iterating past line 2 so next file operation starts on line 3 (html part)
+
+        long start = ftell(pageFile); //finding the start of the html part of the file
+
+        fseek(pageFile, 0, SEEK_END); //seeking to the end, getting size of bytes contained
+        long end = ftell(pageFile);
+
+        fseek(pageFile, start, SEEK_SET); //going back to the start
+
+        size_t size_html_part = (size_t)(end - start); //getting the size of the html part of the file
+        char *html = malloc(size_html_part + 1); //allocating memory
+        fread(html, 1, size_html_part, pageFile); //reading from start to end into our allocated memory
+        html[size_html_part] = '\0'; //ending with a null terminating character
+        if (html==NULL){
+            fprintf(stderr, "Error: unable to read html from file doc id %d", docID);
+            exit(1);
         }
+
+        webpage_t *page = webpage_new(url, 0, html);
+        if (page==NULL){
+            fprintf(stderr, "Error: unable to create webpage from file with doc id %d", docID);
+            exit(1);
+        }
+        indexPage(page, docID);
+
         webpage_delete(page);
 
         fclose(pageFile);
