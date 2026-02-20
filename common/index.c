@@ -16,8 +16,9 @@
 
 
 //local function declartation:
-static void writeIndex_ht_helper(void *arg, char* key, void *value);
-static void writeIndex_ctrs_helper(void *arg, int key, int count);
+static void writeIndex_ht_helper(void *arg, const char* key, void *value);
+static void writeIndex_ctrs_helper(void *arg, const int key, const int count);
+static void counters_delete_wrapper(void *item);
 
 //global variables
 hashtable_t *index;
@@ -53,25 +54,30 @@ bool index_insertItem(char *word, int docID){
 
 
 void index_writeIndex(FILE *indexFile){
-    hashtable_iterate(index, indexFile, writeIndex_ht_helper);
+    hashtable_iterate(index, indexFile, &writeIndex_ht_helper);
 }
 
 // helper function for write index
-static void writeIndex_ht_helper(void *arg, char* key, void *value){
+static void writeIndex_ht_helper(void *arg, const char* key, void *value){
     FILE *fp = (FILE *)arg; // have to typecast to FILE*
     fprintf(fp, "%s", key); // printing the word
 
     counters_t *ctrs = (counters_t*)value; //have to typecast to counters_t
-    counters_iterate(ctrs, fp, writeIndex_ctrs_helper);
+    counters_iterate(ctrs, fp, &writeIndex_ctrs_helper);
     fprintf(fp, "\n");
 }
 
 //helper function for write index
-static void writeIndex_ctrs_helper(void *arg, int key, int count){
+static void writeIndex_ctrs_helper(void *arg, const int key, const int count){
     FILE *fp = (FILE *)arg; // have to typecast to FILE*
     fprintf(fp, " %d %d", key, count);
 }
 
 void index_deleteIndex(){
-    hashtable_delete(index, counters_delete);
+    hashtable_delete(index, counters_delete_wrapper);
+}
+
+static void counters_delete_wrapper(void *item){
+    counters_t *ctrs = (counters_t*)item; 
+    counters_delete(ctrs);
 }

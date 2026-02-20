@@ -1,5 +1,5 @@
 
-
+#include <stdlib.h>
 #include <stdio.h>
 #include <ctype.h> //required for the tolower function
 #include "word.h"
