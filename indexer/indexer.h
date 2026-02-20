@@ -7,7 +7,7 @@
 #ifndef INDEXER__H
 #define INDEXER__H
 
-
+#include "webpage.h"
 /*
 ********* builds an in-memory index from webpage files it finds in the pageDirectory ******
 *

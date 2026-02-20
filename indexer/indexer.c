@@ -30,7 +30,12 @@ int main(int argc, char *argv[]){
     //constructing the filepath for pageDirectory/.crawler
     char *crawlerMarker = "/.crawler";
     char  crawlerFP[strlen(pageDirectory)+strlen(crawlerMarker)+1];
-    fprintf(crawlerFP, sizeof(crawlerFP), "%s%s", pageDirectory,crawlerMarker);
+    int n = snprintf(crawlerFP, sizeof(crawlerFP), "%s%s", pageDirectory,crawlerMarker);
+    if (n <0 || (size_t)n >= sizeof(crawlerFP)){
+        fprintf(stderr, "Error: could not format the pageDirectory/.crawler string\n");
+        exit(1);
+    }
+    
     // trying to open the .crawler file in the directory
     FILE *crawlerFile = fopen(crawlerFP, "r");
     if (crawlerFile != NULL){ //if the crawler marker file exists
@@ -75,7 +80,7 @@ void indexBuild(char *pageDirectory){
 
         //constructing the path name
         char pageFP[strlen(pageDirectory)+strlen(docIDStr)+2];
-        fprintf(pageFP, sizeof(pageFP), "%s/%s", pageDirectory,docIDStr);
+        snprintf(pageFP, sizeof(pageFP), "%s/%s", pageDirectory,docIDStr);
         free(docIDStr); //we have to free the docIDStr !!
         
         // trying to open the pageFP file
@@ -112,7 +117,7 @@ void indexBuild(char *pageDirectory){
 void indexPage(webpage_t *page, int docID){
     int pos = 0; 
     while (true){
-        char* nextWord = webpage_getNextWord(page, pos); // getting the next word
+        char* nextWord = webpage_getNextWord(page, &pos); // getting the next word
         if (nextWord == NULL){ break; } //if we're at the end of the page
 
         if (strlen(nextWord) >= 3){ // if word is nontrivial
