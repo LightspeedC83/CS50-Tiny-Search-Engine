@@ -20,7 +20,7 @@ Dataflow through modules:
 4. validate the query syntax
 5. if valid, call answer_query
 */
-void query_loop(char *pageDirectory, FILE *indexFile);
+void query_loop(char *pageDirectory);
 
 /*
 1. calls match_query to find the set of matching documents and their scores

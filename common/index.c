@@ -7,6 +7,8 @@
 *   The key data structure is the index, mapping from word to (docID, #occurrences) pairs.
 *   The index is a hashtable keyed by word and storing counters as items. The counters is keyed 
 *   by docID and stores a count of the number of occurrences of that word in the document with that ID
+*   
+*   Updated for lab 6 with index_loadIndex() 2/26/26 Charles Lowney 
 */
 
 
@@ -77,6 +79,53 @@ bool index_initializeItem(char *word, int docID, int count){
 }
 
 
+bool index_loadIndex(FILE *indexFile){
+    if(indexFile==NULL){return false;}
+    if(index!=NULL){
+        index_deleteIndex();
+    }
+
+    //getting the number of lines in the index file
+    long num_lines = 0;
+    int c;
+
+    while ((c = fgetc(indexFile)) != EOF) {
+        if (c == '\n') {
+            num_lines++;
+        }
+    }
+    rewind(indexFile); //resetting file to beginning
+    
+    //creating the index datastructure
+    index_initializeIndex((int)num_lines);
+
+    //reading the oldIndexFile
+    char line[4096];
+    char word[256];
+
+    while (fgets(line, sizeof(line), indexFile) != NULL) { //condition of while loop reads in the word
+
+        int nconsumed = 0;
+
+        // read the word, and record how many characters we consumed
+        if (sscanf(line, " %255s %n", word, &nconsumed) < 1) {
+            continue; // blank line
+        }
+
+        // now parse pairs from the remainder of THIS LINE only
+        int docID, count;
+        char *p = line + nconsumed;
+
+        while (sscanf(p, " %d %d %n", &docID, &count, &nconsumed) == 2) {
+            index_initializeItem(word, docID, count);
+            p += nconsumed;
+        }
+    }
+
+}
+
+
+
 void index_writeIndex(FILE *indexFile){
     hashtable_iterate(index, indexFile, &writeIndex_ht_helper);
 }
@@ -99,6 +148,7 @@ static void writeIndex_ctrs_helper(void *arg, const int key, const int count){
 
 void index_deleteIndex(){
     hashtable_delete(index, counters_delete_wrapper);
+    index = NULL;
 }
 
 static void counters_delete_wrapper(void *item){

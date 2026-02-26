@@ -46,6 +46,13 @@ This function will NOT close the file, user is responsible for that
 void index_writeIndex(FILE *indexFile);
 
 /*
+given an open file, this function will load the index stored within into the index datastructure
+this function will NOT close the file, user is responsible for that
+IF an index is already in existance, this function will delete it and override it with the loaded index
+*/
+bool index_loadIndex(FILE *indexFile);
+
+/*
 deletes the index datastructure, preforming all necessary frees etc. 
 */
 void index_deleteIndex();

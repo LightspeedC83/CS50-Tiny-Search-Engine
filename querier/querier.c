@@ -1,6 +1,6 @@
 
 #include <stdio.h>
-
+#include "index.h"
 
 int main(int argc, char *argv[]){
     if (argc != 3){ // input count check for querier command line arguments
@@ -37,6 +37,25 @@ int main(int argc, char *argv[]){
         exit(1);
     }
 
+    //verifying that pageDirectory/1 exists
+    // formatting the string for pageDirectory/1
+    char *docIDMarker = "/1";
+    char  docIDFP[strlen(pageDirectory)+strlen(docIDMarker)+1];
+    int n = snprintf(docIDFP, sizeof(docIDFP), "%s%s", pageDirectory,docIDMarker);
+    if (n <0 || (size_t)n >= sizeof(docIDFP)){
+        fprintf(stderr, "Error: could not format the pageDirectory/1 string\n");
+        exit(1);
+    }
+    
+    // trying to open the pageDirectory/1 file 
+    FILE *docID1File = fopen(docIDFP, "r");
+    if (docID1File != NULL){ //if the crawler marker file exists
+        fclose(docID1File); 
+    } else { //if it doesn't
+        fprintf(stderr, "Input Error: PageDirectory/1 could not be read\n");
+        exit(1);
+    }
+
 
     // Verifying indexFilename is valid
     FILE *indexFile = fopen(indexFilename, "r");
@@ -45,15 +64,24 @@ int main(int argc, char *argv[]){
         exit(1);
     }
 
+    //constructing the index datastructure from the provided indexFile
+    // ANY TIME WE EXIT WITH AN ERROR AFTER THIS POINT WE MUST CALL index_deleteIndex() OR ELSE WE WILL LEAK MEMORY!!!!!!!!
+    if (!index_loadIndex(indexFile)){
+        fprintf(stderr, "The index couldn't be loaded\n");
+        fclose(indexFile); // close the index file
+        exit(1);
+    }
+    fclose(indexFile); // close the index file
+
 
     // calling query loop
-    query_loop(pageDirectory, indexFile);
+    query_loop(pageDirectory);
 
 
 }
 
 
-query_loop(char *pageDirectory, FILE *indexFile){
+query_loop(char *pageDirectory){
 
 }
 
