@@ -22,4 +22,14 @@ bool pagedir_init(const char* pageDirectory);
 */
 void pagedir_save(const webpage_t* page, const char* pageDirectory, const int docID);
 
+
+/*
+*   Given an open file created by the crawler (with first line URL, second line depth, third line and beyond HTML),
+*   this function will create a webpage from that and return it. 
+*
+*   The USER is responsible for freeing the webpage that this function creates
+*   The USER is responsible for closing the file   
+*/
+webpage_t* pagedir_load(FILE* pageFile);
+
 #endif
