@@ -12,6 +12,9 @@
 static bool is_blank_line(char *s);
 static bool is_all_alpha(char *s);
 static int split_words(char *line, char *words[], int max_words);
+static void find_max(void *arg, const char *key, void *item);
+static void itemdelete_basic(void* item);
+
 
 
 int main(int argc, char *argv[]){
@@ -145,16 +148,53 @@ query_loop(char *pageDirectory){
 
 
 void answer_query(char *words[]){
-    set_t *results = match_query(words);
-    //print results in order of their numerical value
+    set_t *results = match_query(words); //results is a set with string keys and int* values (ie pointers to an integer)
+    if (results == NULL){ // if no documents match
+        fprintf(stdout, "no documents match");
+    }
 
+    //print results in order of their numerical value
+    while (true){
+        //initialize the tracking struct
+        max_key_value_t tracker;
+        tracker.best_key = NULL;
+        tracker.best_value = NULL;
+        set_iterate(results, &tracker, find_max);
+
+        if (*(tracker.best_value) == 0){ // if there is only 0 values left in the set, we're done
+            break;
+        }
+
+        //getting the url of the best key
+        webpage_t *page = pagedir_load(tracker.best_key);
+        char *url = NULL;
+        if (page != NULL){
+            url = webpage_getURL(page);
+            if (url == NULL){
+                url = "[URL couldn't be loaded]";
+            }
+        } else {
+            url = "[URL couldn't be loaded]";
+        }
+        // printing the best value (ie. rank), best key (ie. pageDirectory/docID), url
+        fprintf(stdout, "%d %s %s", *tracker.best_value, tracker.best_key, url);
+
+        *(tracker.best_value) = 0; //setting the value of the highest ranked key to 0
+
+    }
     //delete/free the results set
+    set_delete(results, itemdelete_basic);
 }
+
+
 
 
 set_t* match_query(char *words[]){
 
 }
+
+
+//// Helper functions for query_loop ////
 
 
 /*
@@ -220,3 +260,27 @@ static int split_words(char *line, char *words[], int max_words)
     
 }
 
+
+///// helper functions for answer_query /////
+
+// helper function for deleting a set
+static void itemdelete_basic(void* item){
+    free(item);
+}
+
+//helper struct for max item in set tracking
+typedef struct max_key_value{
+    const char *best_key;
+    int *best_value;
+} max_key_value_t;
+
+/* helper function for answer_query, finds the item in set with max value*/
+static void find_max(void *arg, const char *key, void *item){
+    max_key_value_t *tracker = arg;
+    int *value = item;
+
+    if (tracker->best_value == NULL || *value > *(tracker->best_value)) {
+        tracker->best_key = key;   
+        tracker->best_value = value;
+    }
+}
