@@ -12,6 +12,7 @@ Dataflow through modules:
 #define QUERIER__H
 
 #include <stdio.h>
+#include "set.h"
 
 /* 
 1. read a line from stdin
@@ -29,7 +30,7 @@ void query_loop(char *pageDirectory);
 ------print that document
 ------set that document's score to 0
 */
-void answer_query();
+void answer_query(char *words[]);
 
 
 /*
@@ -40,7 +41,7 @@ void answer_query();
 5. and resets the andSequence to begin anew.
 6. at end of line, return the orSequence.
 */
-void match_query ();
+set_t* match_query(char *words[]);
 
 
 

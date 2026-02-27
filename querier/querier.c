@@ -1,6 +1,18 @@
 
 #include <stdio.h>
+#include <string.h>
 #include "index.h"
+#include "pagedir.h"
+#include "word.h"
+#include "set.h"
+#include <ctype.h> //needed for isspace() and isalpha() functions
+
+
+//local function declarations
+static bool is_blank_line(char *s);
+static bool is_all_alpha(char *s);
+static int split_words(char *line, char *words[], int max_words);
+
 
 int main(int argc, char *argv[]){
     if (argc != 3){ // input count check for querier command line arguments
@@ -65,7 +77,6 @@ int main(int argc, char *argv[]){
     }
 
     //constructing the index datastructure from the provided indexFile
-    // ANY TIME WE EXIT WITH AN ERROR AFTER THIS POINT WE MUST CALL index_deleteIndex() OR ELSE WE WILL LEAK MEMORY!!!!!!!!
     if (!index_loadIndex(indexFile)){
         fprintf(stderr, "The index couldn't be loaded\n");
         fclose(indexFile); // close the index file
@@ -73,16 +84,139 @@ int main(int argc, char *argv[]){
     }
     fclose(indexFile); // close the index file
 
+    // IMPORTANT: ANY TIME WE EXIT WITH AN ERROR AFTER THIS POINT WE MUST CALL index_deleteIndex() OR ELSE WE WILL LEAK MEMORY!!!!!!!!
+
 
     // calling query loop
     query_loop(pageDirectory);
 
-
+    return(0); //query_loop finished without exiting err; EOF reached on stdin THIS IS OUR GOOD EXIT
 }
 
 
 query_loop(char *pageDirectory){
+    char line[1024];
+    while (fgets(line, sizeof(line), stdin) != EOF){
+
+        if (is_blank_line(line)){ continue; } //igore blank line inputs
+
+        //verifying that the query is all alpha (or spaces)
+        if (!is_all_alpha(line)){
+            fprintf(stderr, "Query Input Error: input included a nonalpha character");
+            continue;
+        }
+        //now we know that the input only constans letters and spaces
+
+        //now we're going to normalize the line (ie. make it all lowercase) before we convert it into an array
+        char *norm_line = normalizeWord(line); // IMPORTANT: MUST FREE norm_line after this call!!!
+        
+        //convert the norm_line into an array of words
+        char *words[strlen(norm_line)];  
+        int num_words_allocated = split_words(norm_line, words, strlen(norm_line));
+        
+        //free norm_line now that we have the array
+        free(norm_line);
+
+        // now we check words for syntax issues (ie. two keywords next to eachtoher, keyword starting or ending query)
+        bool previous_word_keyword = true; // a key words are: "and", "or"
+        for (int i = 0; i < num_words_allocated; i++){
+            if (strcmp(words[i], "and") || strcmp(words[i], "or")){ // if the current word is a keyword 
+                if (previous_word_keyword){ // if the previous word was a keyword
+                    fprintf(stderr, "Query Input Error: keywords 'and' and 'or' cannot be next to eachother or begin or end a query");
+                    continue;
+                }
+                if ( i == num_words_allocated-1){ //if we're at the end (and we are on a keyword)
+                    fprintf(stderr, "Query Input Error: keywords 'and' and 'or' cannot be next to eachother or begin or end a query");
+                    continue;
+                }
+                previous_word_keyword = true;
+            } else{ // if the current word isn't a keyword
+                previous_word_keyword = false;
+            }
+        }
+
+        //now we know that the syntax is correct, we can do our search
+        answer_query(words);
+
+        //FREE words array !!!
+        for (int i = 0; i < num_words_allocated; i++) { free(words[i]); }
+    }
+}
+
+
+void answer_query(char *words[]){
+    set_t *results = match_query(words);
+    //print results in order of their numerical value
+
+    //delete/free the results set
+}
+
+
+set_t* match_query(char *words[]){
 
 }
 
+
+/*
+*   Returns true if the string only consists of spaces
+*/
+static bool is_blank_line(char *s){
+    while (*s) {
+        if (!isspace((unsigned char)*s)){
+            return false;   //found a non-whitespace char
+        }
+        s++;
+    }
+    return true;           // all whitespace (or empty)
+}
+
+
+/*
+* returns true if all characters in the inputted string are alpha or space
+*/
+static bool is_all_alpha(char *s){
+    while (*s) {
+        if (!isspace((unsigned char)*s) && !isalpha((unsigned char)*s)){
+            return false;   //found a non-alpha char (that isn't a space)
+        }
+        s++;
+    }
+    return true; // all letters (or spaces)
+}
+
+
+/*
+* this function splits a line into an array of the words that composes it 
+* the returned words[i] pointers point into line. So line must remain valid and unchanged while words[] is used
+*/
+static int split_words(char *line, char *words[], int max_words)
+{
+    int n = 0;
+    char *p = line; //creating a pointer to the first character in the line
+
+    while (*p != '\0') { //while the pointer isn't at the end of the string
+        while (*p && isspace((unsigned char)*p)){ p++; }   // skip whitespace
+        if (*p == '\0') { break; } //if after skipping the white space, we arrive at the end
+
+        if (n >= max_words) { break; }
+        
+        const char *start = p; //start is a pointer into the line string at the start of the word
+        while (*p != '\0' && !isspace((unsigned char)*p)) { p++; } // scan to word end
+        size_t word_length = (size_t)(p - start);
+
+        char *word = malloc(word_length + 1);
+        if (word == NULL){
+            fprintf(stderr, "Splitwords Error: Unable to allocate memory\n");
+            exit(1);
+        }
+
+        memcpy(word, start, word_length);
+        word[word_length] = '\0';
+
+        words[n] = word;
+        n++;                     
+    }
+    return n;
+    
+}
 
