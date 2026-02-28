@@ -1,3 +1,8 @@
+/*
+*   indexer.c    Charles Lowney      CS 50, Lab 5
+*   
+*   The indexer goes through files in a crawler output directory and creates an index of word to docID to # of Occurances datastructure
+*/
 
 #include <stdio.h>
 #include <string.h>
