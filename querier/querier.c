@@ -4,6 +4,14 @@
 *   The TSE Querier is a standalone program that reads the index file
 *   produced by the TSE Indexer, and page files produced by the TSE Querier,
 *   and answers search queries submitted via stdin.
+*   
+*   The querier reads one query per line from stdin until EOF, cleans it 
+*   (ignoring blank lines and lowercasing), and validates it against the BNF syntax
+*   where "and" binds tighter than "or" and "and" may be implicit between adjacent words. 
+*   For each valid query it uses the index to find all documents that satisfy the query, 
+*   computes scores using "min" for AND-sequences and "sum" for OR, then prints the matching
+*   documents ranked by decreasing score (score, docID, URL) or prints "No documents match." 
+*   if none satisfy the query.
 */
 
 
