@@ -21,6 +21,8 @@ $(COMMONLIB):
 
 VALGRIND = valgrind --leak-check=full --show-leak-kinds=all
 
+valgrind: $(PROG) 
+	$(VALGRIND) ./querier ../data/letters ../data/letters/lettersIndex
 
 
 clean:

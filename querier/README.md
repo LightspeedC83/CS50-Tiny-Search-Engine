@@ -1,3 +1,13 @@
+Build querier with 
+```bash
+make querier
+```
+
+Run querier with 
+```bash
+./querier pageDirectory indexFile
+```
+
 The querier assumes that when you run it your pageDirectory argument doesn't end in a /, if you end your pageDirectory with a / (eg. "file/path/directory/"), it will be rejected as invalid.
 
 The querier assumes that:

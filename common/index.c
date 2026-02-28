@@ -14,6 +14,7 @@
 
 #include "hashtable.h"
 #include "counters.h"
+#include "index.h"
 #include <stdbool.h>
 
 
@@ -21,6 +22,7 @@
 static void writeIndex_ht_helper(void *arg, const char* key, void *value);
 static void writeIndex_ctrs_helper(void *arg, const int key, const int count);
 static void counters_delete_wrapper(void *item);
+static void copy_item(void* arg, const int key, const int count);
 
 //global variables
 hashtable_t *index;
@@ -121,8 +123,14 @@ bool index_loadIndex(FILE *indexFile){
             p += nconsumed;
         }
     }
-
+    return true;
 }
+
+
+hashtable_t* index_getIndex(){
+    return index;
+}
+
 
 
 
@@ -145,6 +153,23 @@ static void writeIndex_ctrs_helper(void *arg, const int key, const int count){
     FILE *fp = (FILE *)arg; // have to typecast to FILE*
     fprintf(fp, " %d %d", key, count);
 }
+
+
+
+///// counters copy /////
+counters_t* index_getCountersCopy(const char* word){
+    counters_t* copy = counters_new();
+    counters_iterate(hashtable_find(index, word), copy, copy_item);
+    return copy;
+    
+}
+
+static void copy_item(void* arg, const int key, const int count){
+  counters_t* copy = arg;
+  counters_set(copy, key, count);
+}
+
+/// delete index ///
 
 void index_deleteIndex(){
     hashtable_delete(index, counters_delete_wrapper);

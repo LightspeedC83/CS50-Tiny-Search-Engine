@@ -13,6 +13,7 @@
 static bool is_blank_line(char *s);
 static bool is_all_alpha(char *s);
 static int split_words(char *line, char *words[], int max_words);
+static bool is_keyword(char* word);
 static void find_max(void* arg, const int key, const int count);
 static counters_t *intersect_min(counters_t *ctrs1, counters_t *ctrs2);
 static void intersect_min_helper(void* arg, const int key, const int count);
@@ -162,24 +163,22 @@ void query_loop(char *pageDirectory){
             }
         }
 
-        if(input_error){ continue; }
+        if(input_error){ 
+            for (int i=0; i<num_words_allocated; i++) free(words[i]);  
+            continue; 
+        }
         
         //now we print out the user's query
         fprintf(stdout, "Query: \"");
-        if (num_words_allocated == 1){
-            fprintf(stdout, words[0]);
-        }else {
-            for(int i=0; i<num_words_allocated; i++){
-                if (strcmp(words[i+1],"and") == 0 || strcmp(words[i+1],"or") == 0 ) { //if the next word is a keyword
-                    fprintf(stdout, "%s ", words[i]); // print this word
-                }else{ //if the next word is a word and we have implied and
-                    if (i== num_words_allocated-1){
-                        fprintf(stdout, words[i]);
-                    }else{
-                        fprintf(stdout, "%s and ", words[i]);
-                    }
-                }   
-            }
+        for (int i = 0; i < num_words_allocated; i++) {
+        fprintf(stdout, "%s", words[i]);
+        if (i == num_words_allocated-1) break;
+
+        if (!is_keyword(words[i]) && !is_keyword(words[i+1])) {
+            fprintf(stdout, " and ");
+        } else {
+            fprintf(stdout, " ");
+        }
         }
         fprintf(stdout, "\"\n");
 
@@ -476,4 +475,6 @@ static int split_words(char *line, char *words[], int max_words)
 }
 
 
-
+static bool is_keyword(char* word) {
+    return (strcmp(word,"and")==0 || strcmp(word,"or")==0);
+}

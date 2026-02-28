@@ -17,6 +17,7 @@
 #define INDEX__H
 
 #include "counters.h"
+#include "hashtable.h"
 #include <stdbool.h>
 #include <stdio.h>
 
@@ -51,6 +52,16 @@ this function will NOT close the file, user is responsible for that
 IF an index is already in existance, this function will delete it and override it with the loaded index
 */
 bool index_loadIndex(FILE *indexFile);
+
+/*returns a pointer to the index*/
+hashtable_t* index_getIndex();
+
+/*
+*   returns a copy of the counters value for the inputted word
+*   The USER is responsible for deleting/freeing the returned copy
+*/
+counters_t* index_getCountersCopy(const char* word);
+
 
 /*
 deletes the index datastructure, preforming all necessary frees etc. 

@@ -134,7 +134,7 @@ void indexBuild(char *pageDirectory){
         webpage_delete(page);
 
         fclose(pageFile);
-        return 0;
+        
 
     }
 }
