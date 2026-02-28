@@ -1,3 +1,11 @@
+/*
+*   querier.c    Charles Lowney      CS 50, Lab 5    2/26/26
+*   
+*   The TSE Querier is a standalone program that reads the index file
+*   produced by the TSE Indexer, and page files produced by the TSE Querier,
+*   and answers search queries submitted via stdin.
+*/
+
 
 #include <stdio.h>
 #include <string.h>
@@ -344,6 +352,7 @@ static counters_t *intersect_min(counters_t *ctrs1, counters_t *ctrs2){
     counters_t *intersection = counters_new();
     
     counters_holder_t *holder = malloc(sizeof(*holder));
+    if (holder == NULL) {fprintf(stderr, "Memory allocation failure"); exit(1);}
     holder->source = ctrs2;
     holder->destination = intersection;
 
@@ -387,6 +396,7 @@ static counters_t *union_sum(counters_t *ctrs1, counters_t *ctrs2){
     counters_t *sum = counters_new();
     
     counters_holder_t *holder = malloc(sizeof(*holder));
+    if (holder == NULL) {fprintf(stderr, "Memory allocation failure"); exit(1);}
     holder->source = ctrs2;
     holder->destination = sum;
 

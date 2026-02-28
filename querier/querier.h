@@ -1,10 +1,14 @@
 /*
-Dataflow through modules:
-1. main parses parameters and passes them to other functions.
-2. index_load receives the index file and returns an index.
-3. answer_query loops over queries from stdin.
-4. match_query computes the matching docs for each query.
-5. index (module) includes functions that implement the index data structure, notably, index_load to load the index from indexFile.
+*   querier.h    Charles Lowney      CS 50, Lab 5    2/26/26
+*   
+*   header file for the TSE querier, implemented by querier.c
+*
+*   Dataflow through modules:
+*   1. main parses parameters and passes them to other functions.
+*   2. index_load receives the index file and returns an index.
+*   3. answer_query loops over queries from stdin.
+*   4. match_query computes the matching docs for each query.
+*   5. index (module) includes functions that implement the index data structure, notably, index_load to load the index from indexFile.
 */
 
 

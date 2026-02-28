@@ -1,4 +1,4 @@
-
+# Make file for querier		Charles Lowney	CS 50	lab 6 	2/26/26
 CC = gcc
 CFLAGS = -Wall -pedantic -std=c11 -ggdb -I../libcs50 -I../common
 MAKE = make

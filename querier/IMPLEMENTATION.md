@@ -1,3 +1,24 @@
+# Main functions for the querier (defined in querier.h) --this excludes main
+```C
+void query_loop(char *pageDirectory);
+void answer_query(char* pageDirectory, char *words[], int num_words);
+counters_t* match_query(char *words[], int num_words);
+```
+
+# Static helper functions in querier for those main functions to work:
+```C
+static bool is_blank_line(char *s);
+static bool is_all_alpha(char *s);
+static int split_words(char *line, char *words[], int max_words);
+static bool is_keyword(char* word);
+static void find_max(void* arg, const int key, const int count);
+static counters_t *intersect_min(counters_t *ctrs1, counters_t *ctrs2);
+static void intersect_min_helper(void* arg, const int key, const int count);
+static int minimum(int a, int b) ;
+static counters_t *union_sum(counters_t *ctrs1, counters_t *ctrs2);
+static void union_sum_helper(void* arg, const int key, const int count);
+```
+
 
 The main module of the querier:
 - checks it is called with exactly two command-line arguments `pageDirectory indexFilename` (otherwise prints an error to stderr and exits non-zero) 
@@ -41,3 +62,4 @@ The counters-combination helpers (`intersect_min`, `union_sum`):
 - `intersect_min(ctrs1, ctrs2)` builds a new counters representing the intersection of two word-result sets; for each shared docID it stores `min(count1, count2)` to match AND scoring 
 - `union_sum(ctrs1, ctrs2)` builds a new counters representing the union of two sets; for each docID it stores `count1 + count2` (treating missing as 0) to match OR scoring 
 - both rely on `counters_iterate`, `counters_get`, and `counters_set`, as recommended, without needing to modify the counters module 
+
