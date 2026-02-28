@@ -1,6 +1,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include "querier.h"
 #include "index.h"
 #include "pagedir.h"
 #include "word.h"
@@ -12,8 +13,26 @@
 static bool is_blank_line(char *s);
 static bool is_all_alpha(char *s);
 static int split_words(char *line, char *words[], int max_words);
-static void find_max(void *arg, const char *key, void *item);
-static void itemdelete_basic(void* item);
+static void find_max(void* arg, const int key, const int count);
+static counters_t *intersect_min(counters_t *ctrs1, counters_t *ctrs2);
+static void intersect_min_helper(void* arg, const int key, const int count);
+static int minimum(int a, int b) ;
+static counters_t *union_sum(counters_t *ctrs1, counters_t *ctrs2);
+static void union_sum_helper(void* arg, const int key, const int count);
+
+//struct declarations:
+
+//helper strcut for matchq_uery() functions
+typedef struct counters_holder{
+    counters_t* source;
+    counters_t* destination;
+} counters_holder_t;
+
+//helper struct for max item in set tracking for answer_query() functions
+typedef struct max_key_value{
+    int best_key;
+    int best_value;
+} max_key_value_t;
 
 
 
@@ -56,7 +75,7 @@ int main(int argc, char *argv[]){
     // formatting the string for pageDirectory/1
     char *docIDMarker = "/1";
     char  docIDFP[strlen(pageDirectory)+strlen(docIDMarker)+1];
-    int n = snprintf(docIDFP, sizeof(docIDFP), "%s%s", pageDirectory,docIDMarker);
+    n = snprintf(docIDFP, sizeof(docIDFP), "%s%s", pageDirectory,docIDMarker);
     if (n <0 || (size_t)n >= sizeof(docIDFP)){
         fprintf(stderr, "Error: could not format the pageDirectory/1 string\n");
         exit(1);
@@ -93,13 +112,15 @@ int main(int argc, char *argv[]){
     // calling query loop
     query_loop(pageDirectory);
 
+    index_deleteIndex();
+
     return(0); //query_loop finished without exiting err; EOF reached on stdin THIS IS OUR GOOD EXIT
 }
 
 
-query_loop(char *pageDirectory){
+void query_loop(char *pageDirectory){
     char line[1024];
-    while (fgets(line, sizeof(line), stdin) != EOF){
+    while (fgets(line, sizeof(line), stdin) != NULL){
 
         if (is_blank_line(line)){ continue; } //igore blank line inputs
 
@@ -120,17 +141,20 @@ query_loop(char *pageDirectory){
         //free norm_line now that we have the array
         free(norm_line);
 
+        bool input_error = false;
         // now we check words for syntax issues (ie. two keywords next to eachtoher, keyword starting or ending query)
         bool previous_word_keyword = true; // a key words are: "and", "or"
         for (int i = 0; i < num_words_allocated; i++){
-            if (strcmp(words[i], "and") || strcmp(words[i], "or")){ // if the current word is a keyword 
+            if (strcmp(words[i], "and") == 0|| strcmp(words[i], "or") == 0){ // if the current word is a keyword 
                 if (previous_word_keyword){ // if the previous word was a keyword
-                    fprintf(stderr, "Query Input Error: keywords 'and' and 'or' cannot be next to eachother or begin or end a query");
-                    continue;
+                    fprintf(stderr, "Query Input Error: keywords 'and' and 'or' cannot be next to eachother or begin or end a query\n");
+                    input_error = true;
+                    break;
                 }
                 if ( i == num_words_allocated-1){ //if we're at the end (and we are on a keyword)
-                    fprintf(stderr, "Query Input Error: keywords 'and' and 'or' cannot be next to eachother or begin or end a query");
-                    continue;
+                    fprintf(stderr, "Query Input Error: keywords 'and' and 'or' cannot be next to eachother or begin or end a query\n");
+                    input_error = true;
+                    break;
                 }
                 previous_word_keyword = true;
             } else{ // if the current word isn't a keyword
@@ -138,8 +162,29 @@ query_loop(char *pageDirectory){
             }
         }
 
+        if(input_error){ continue; }
+        
+        //now we print out the user's query
+        fprintf(stdout, "Query: \"");
+        if (num_words_allocated == 1){
+            fprintf(stdout, words[0]);
+        }else {
+            for(int i=0; i<num_words_allocated; i++){
+                if (strcmp(words[i+1],"and") == 0 || strcmp(words[i+1],"or") == 0 ) { //if the next word is a keyword
+                    fprintf(stdout, "%s ", words[i]); // print this word
+                }else{ //if the next word is a word and we have implied and
+                    if (i== num_words_allocated-1){
+                        fprintf(stdout, words[i]);
+                    }else{
+                        fprintf(stdout, "%s and ", words[i]);
+                    }
+                }   
+            }
+        }
+        fprintf(stdout, "\"\n");
+
         //now we know that the syntax is correct, we can do our search
-        answer_query(words);
+        answer_query(pageDirectory, words, num_words_allocated);
 
         //FREE words array !!!
         for (int i = 0; i < num_words_allocated; i++) { free(words[i]); }
@@ -147,26 +192,44 @@ query_loop(char *pageDirectory){
 }
 
 
-void answer_query(char *words[]){
-    set_t *results = match_query(words); //results is a set with string keys and int* values (ie pointers to an integer)
-    if (results == NULL){ // if no documents match
-        fprintf(stdout, "no documents match");
-    }
+void answer_query(char *pageDirectory, char *words[], int num_words){
+    counters_t *results = match_query(words, num_words); //results is a counters datatype with docID keys and counts that are the score/rank for that docID
+    
 
     //print results in order of their numerical value
+    int num_iterations = 0;
     while (true){
         //initialize the tracking struct
-        max_key_value_t tracker;
-        tracker.best_key = NULL;
-        tracker.best_value = NULL;
-        set_iterate(results, &tracker, find_max);
+        max_key_value_t tracker = { .best_key=0, .best_value=0 }; 
+        counters_iterate(results, &tracker, find_max);
 
-        if (*(tracker.best_value) == 0){ // if there is only 0 values left in the set, we're done
+        
+        if (tracker.best_value == 0){ // if there is only 0 values left in the counters, we're done
+            if(num_iterations == 0){ //if we only just started
+                fprintf(stdout, "no documents match\n");
+            }
             break;
         }
 
+        int best_docID = tracker.best_key;
+
+        //constructing the document filepath
+        char  docIDFP[strlen(pageDirectory)+strlen("/xxxx")+1];
+        int n = snprintf(docIDFP, sizeof(docIDFP), "%s/%d", pageDirectory, best_docID);
+        if (n <0 || (size_t)n >= sizeof(docIDFP)){
+            fprintf(stderr, "Error: could not format the pageDirectory/x string\n");
+            exit(1);
+        }
+
+        FILE *bestIDFile = fopen(docIDFP, "r");
+        if (bestIDFile == NULL) {
+            fprintf(stderr, "failed to open docID %d\n", best_docID);
+            exit(1);
+        }
+
         //getting the url of the best key
-        webpage_t *page = pagedir_load(tracker.best_key);
+        webpage_t *page = pagedir_load(bestIDFile);
+        fclose(bestIDFile);
         char *url = NULL;
         if (page != NULL){
             url = webpage_getURL(page);
@@ -176,20 +239,172 @@ void answer_query(char *words[]){
         } else {
             url = "[URL couldn't be loaded]";
         }
+        
         // printing the best value (ie. rank), best key (ie. pageDirectory/docID), url
-        fprintf(stdout, "%d %s %s", *tracker.best_value, tracker.best_key, url);
+        fprintf(stdout, "score %d doc %d: %s\n", tracker.best_value, best_docID, url);
 
-        *(tracker.best_value) = 0; //setting the value of the highest ranked key to 0
-
+        counters_set(results, best_docID, 0); //setting the value of the highest ranked key to 0
+        webpage_delete(page);
+        num_iterations++;
     }
+    fprintf(stdout, "\n");
     //delete/free the results set
-    set_delete(results, itemdelete_basic);
+    counters_delete(results);
+}
+
+///// helper functions for answer_query /////
+
+//helper struct for max item in set tracking
+// //for reference:
+// typedef struct max_key_value{
+//     int best_key;
+//     int best_value;
+// } max_key_value_t;
+
+/* helper function for answer_query, finds the item in set with max value*/
+static void find_max(void* arg, const int key, const int count){
+    max_key_value_t *tracker = arg;
+
+    if (count > tracker->best_value) {
+        tracker->best_key = key;   
+        tracker->best_value = count;
+    }
 }
 
 
 
+counters_t* match_query(char *words[], int num_words){
+       
+    counters_t *sum = counters_new(); // this will be the output scores datastructure
+    counters_t *running_product = NULL; 
 
-set_t* match_query(char *words[]){
+    for (int i=0;  i < num_words; i++ ){
+        
+        char* current_word = words[i];
+
+        if (strcmp(current_word, "and") == 0){ // if the word we're on right now is "and", we continue, we treat two regular words as if there is an and between them so we can skip "and"s and only pay attention to "or"s
+            continue;
+
+        } else if(strcmp(current_word, "or") == 0){ // if the word we're on is "or"
+            if (running_product != NULL){
+                counters_t* newSum = union_sum(sum, running_product);
+                counters_delete(sum);
+                sum = newSum;
+
+                counters_delete(running_product);
+                running_product = NULL;
+            }
+            continue;
+
+        } else{ // the current word is a word 
+            counters_t *current_word_counters = index_getCountersCopy(current_word);
+
+            if (running_product == NULL){
+                running_product = current_word_counters;
+            } else{
+                counters_t *new_running_product = intersect_min(running_product, current_word_counters);
+                counters_delete(running_product);
+                running_product = new_running_product;
+                counters_delete(current_word_counters);
+            }
+        }
+    }
+
+    //now we've reached the end of our words array, we check if there is any running product left over, if so we unionon it with the sum
+    if (running_product != NULL){
+        counters_t* newSum = union_sum(sum, running_product);
+        counters_delete(sum);
+        sum = newSum;
+        
+        counters_delete(running_product);
+    }
+
+    //now the sum counters datastructure is of the form of docID keys and score counts 
+    return sum;
+}
+
+///// helper functions for match query /////
+
+// //for reference:
+// typedef struct counters_holder{
+//     counters_t* source;
+//     counters_t* destination;
+// } counters_holder_t;
+
+
+/*
+*   Used for the match_query() function
+*   returns a counters datstructure that:
+*   -- keeps only docIDs present in both
+*   -- the count for a docID is the minimum value across both inputs
+*   
+*   The caller is RESPONSIBLE for freeing the returned counters datastructure
+*   This returns a new datastructure and neither input is freed
+*/
+static counters_t *intersect_min(counters_t *ctrs1, counters_t *ctrs2){
+    counters_t *intersection = counters_new();
+    
+    counters_holder_t *holder = malloc(sizeof(*holder));
+    holder->source = ctrs2;
+    holder->destination = intersection;
+
+    counters_iterate(ctrs1, holder, intersect_min_helper);
+
+    free(holder);
+    return intersection;
+
+}
+
+static void intersect_min_helper(void* arg, const int key, const int count){
+    counters_holder_t *holder = (counters_holder_t*)arg;
+    int ctrs2_count = counters_get(holder->source, key);
+
+    if (ctrs2_count > 0){ //if the other counter has this same docID key
+        counters_set(holder->destination, key, minimum(ctrs2_count, count)); // setting the destination counters value for this document to be the minimum of the two inputted counters
+    }
+     
+}
+
+static int minimum(int a, int b) { 
+    if (a > b){
+        return b;
+    } else{
+        return a;
+    }
+}
+
+
+
+/*
+*   Used for the match_query() function
+*   returns a counters datstructure that:
+*   -- includes docIDs present in either 
+*   -- the count for a docID is the sum of values across both inputs
+*   
+*   The caller is RESPONSIBLE for freeing the returned counters datastructure
+*   This returns a new datastructure and neither input is freed
+*/
+static counters_t *union_sum(counters_t *ctrs1, counters_t *ctrs2){
+    counters_t *sum = counters_new();
+    
+    counters_holder_t *holder = malloc(sizeof(*holder));
+    holder->source = ctrs2;
+    holder->destination = sum;
+
+    counters_iterate(ctrs1, holder, union_sum_helper);
+
+    holder->source = ctrs1;
+    counters_iterate(ctrs2, holder, union_sum_helper);
+
+    free(holder);
+    return sum;
+}  
+
+static void union_sum_helper(void* arg, const int key, const int count){
+    counters_holder_t *holder = (counters_holder_t*)arg;
+
+    //if the other counters datastructure (holder->source) doesn't have the key it returns 0 and we can just use that in the sum!
+    counters_set(holder->destination, key, count + counters_get(holder->source, key));
 
 }
 
@@ -227,7 +442,7 @@ static bool is_all_alpha(char *s){
 
 /*
 * this function splits a line into an array of the words that composes it 
-* the returned words[i] pointers point into line. So line must remain valid and unchanged while words[] is used
+* the returned words[i] ARE ALLOCATED
 */
 static int split_words(char *line, char *words[], int max_words)
 {
@@ -261,26 +476,4 @@ static int split_words(char *line, char *words[], int max_words)
 }
 
 
-///// helper functions for answer_query /////
 
-// helper function for deleting a set
-static void itemdelete_basic(void* item){
-    free(item);
-}
-
-//helper struct for max item in set tracking
-typedef struct max_key_value{
-    const char *best_key;
-    int *best_value;
-} max_key_value_t;
-
-/* helper function for answer_query, finds the item in set with max value*/
-static void find_max(void *arg, const char *key, void *item){
-    max_key_value_t *tracker = arg;
-    int *value = item;
-
-    if (tracker->best_value == NULL || *value > *(tracker->best_value)) {
-        tracker->best_key = key;   
-        tracker->best_value = value;
-    }
-}

@@ -6,3 +6,5 @@ The querier assumes that:
 - The content of files in pageDirectory follow the format as defined in the specs
 
 When you give the querier a page directory it needs to be in the form relative to the querier directory. For example to get data/letters because data and querier directories are in the same repo folder, you need to input ../data/letters to the querier
+
+querier assumes that the docIDs in pageDirectory/n where n is 1,2,3... is a four digit number 
