@@ -38,6 +38,11 @@ rm -f /tmp/unreadableIndex # cleanup
 # all these queries are good, and should be searched (some are blanks and should be ignored)
 ./querier ../data/letters ../data/letters/lettersIndex < test_queries_good.txt
 
+
+# testing with fuzzquery
+./fuzzquery ../data/letters/lettersIndex 50 011235 > test_queries_fuzz.txt
+./querier ../data/letters ../data/letters/lettersIndex < test_queries_fuzz.txt
+
 # testing the querier with valgrind
 valgrind --leak-check=full --show-leak-kinds=all ./querier ../data/letters ../data/letters/lettersIndex < test_queries_mixed.txt
 

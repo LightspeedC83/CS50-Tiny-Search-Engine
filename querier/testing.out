@@ -99,13 +99,202 @@ score 1 doc 8: http://cs50tse.cs.dartmouth.edu/tse/letters/G.html
 score 1 doc 9: http://cs50tse.cs.dartmouth.edu/tse/letters/H.html
 
 
+
+# testing with fuzzquery
+# the following was fuzzquery binary was run to create a textdocument of 50 fuzzed inputs with seed "011235"  stored in 'test_queries_fuzz.txt'
+# running the fuzz queries
+./fuzzquery ../data/letters/lettersIndex 50 011235 > test_queries_fuzz.txt
+./fuzzquery: generating 50 queries from 23 words
+./querier ../data/letters ../data/letters/lettersIndex < test_queries_fuzz.txt
+Query: "transform and graph and algorithm and coding"
+no documents match
+
+Query: "fourier and graph"
+no documents match
+
+Query: "eniac or graph and algorithm and fast or eniac"
+score 2 doc 6: http://cs50tse.cs.dartmouth.edu/tse/letters/E.html
+
+Query: "breadth and first or for and the"
+score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+score 1 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+
+Query: "sesquihydrate"
+no documents match
+
+Query: "first and for and the"
+no documents match
+
+Query: "playground or breadth or lutation and playground and fast"
+score 1 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+
+Query: "myocardial or for"
+score 1 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+score 1 doc 2: http://cs50tse.cs.dartmouth.edu/tse/letters/A.html
+score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+score 1 doc 4: http://cs50tse.cs.dartmouth.edu/tse/letters/C.html
+score 1 doc 5: http://cs50tse.cs.dartmouth.edu/tse/letters/D.html
+score 1 doc 6: http://cs50tse.cs.dartmouth.edu/tse/letters/E.html
+score 1 doc 7: http://cs50tse.cs.dartmouth.edu/tse/letters/F.html
+score 1 doc 8: http://cs50tse.cs.dartmouth.edu/tse/letters/G.html
+score 1 doc 9: http://cs50tse.cs.dartmouth.edu/tse/letters/H.html
+
+Query: "search and graph and algorithm or fourier and dolichocranial or home"
+score 2 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+score 1 doc 2: http://cs50tse.cs.dartmouth.edu/tse/letters/A.html
+score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+score 1 doc 4: http://cs50tse.cs.dartmouth.edu/tse/letters/C.html
+score 1 doc 5: http://cs50tse.cs.dartmouth.edu/tse/letters/D.html
+score 1 doc 6: http://cs50tse.cs.dartmouth.edu/tse/letters/E.html
+score 1 doc 7: http://cs50tse.cs.dartmouth.edu/tse/letters/F.html
+score 1 doc 8: http://cs50tse.cs.dartmouth.edu/tse/letters/G.html
+score 1 doc 9: http://cs50tse.cs.dartmouth.edu/tse/letters/H.html
+
+Query: "graph and tse or the and computational and graph"
+no documents match
+
+Query: "title and coding and biology and for"
+no documents match
+
+Query: "the and traversal or tse and tse"
+score 1 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+
+Query: "breadth or home and andropetalous or for and huffman"
+score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+score 1 doc 9: http://cs50tse.cs.dartmouth.edu/tse/letters/H.html
+
+Query: "search and home"
+score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+score 1 doc 5: http://cs50tse.cs.dartmouth.edu/tse/letters/D.html
+
+Query: "search and home and home and this and this or soporiferous"
+no documents match
+
+Query: "page"
+score 1 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+
+Query: "search and fourier and decorement and algorithm"
+no documents match
+
+Query: "graph"
+score 1 doc 8: http://cs50tse.cs.dartmouth.edu/tse/letters/G.html
+
+Query: "inscribableness and fast"
+no documents match
+
+Query: "fast or home and playground and clydesider"
+score 1 doc 7: http://cs50tse.cs.dartmouth.edu/tse/letters/F.html
+
+Query: "title and biology and fourier"
+no documents match
+
+Query: "first or traversal or the and the or this or breadth"
+score 2 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+score 2 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+score 1 doc 5: http://cs50tse.cs.dartmouth.edu/tse/letters/D.html
+score 1 doc 8: http://cs50tse.cs.dartmouth.edu/tse/letters/G.html
+
+Query: "coding and nonreasoning or cav and page and fourier"
+no documents match
+
+Query: "title and huffman and eniac and biology and search and home"
+no documents match
+
+Query: "search and first or liroconite and home"
+score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+score 1 doc 5: http://cs50tse.cs.dartmouth.edu/tse/letters/D.html
+
+Query: "first"
+score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+score 1 doc 5: http://cs50tse.cs.dartmouth.edu/tse/letters/D.html
+
+Query: "title and tse"
+score 1 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+
+Query: "graph or fast and biology or depth and huffman"
+score 1 doc 8: http://cs50tse.cs.dartmouth.edu/tse/letters/G.html
+
+Query: "home and first or tse and search or breadth or computational"
+score 2 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+score 1 doc 5: http://cs50tse.cs.dartmouth.edu/tse/letters/D.html
+score 1 doc 4: http://cs50tse.cs.dartmouth.edu/tse/letters/C.html
+
+Query: "tse or computational or graph or search and schatz"
+score 1 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+score 1 doc 4: http://cs50tse.cs.dartmouth.edu/tse/letters/C.html
+score 1 doc 8: http://cs50tse.cs.dartmouth.edu/tse/letters/G.html
+
+Query: "algorithm and overpayments or stettinius or graph and nucelli and tylosis"
+no documents match
+
+Query: "rainbowlike"
+no documents match
+
+Query: "the and computational and search and analcimic or ulrichite and home"
+no documents match
+
+Query: "huffman and transform"
+no documents match
+
+Query: "reremmice or computational or furoin or transform and title"
+score 1 doc 4: http://cs50tse.cs.dartmouth.edu/tse/letters/C.html
+score 1 doc 7: http://cs50tse.cs.dartmouth.edu/tse/letters/F.html
+
+Query: "computational and fast and playground and for or presbytic"
+no documents match
+
+Query: "asteroids and for and for and negroising and biology"
+no documents match
+
+Query: "algorithm or biology"
+score 1 doc 2: http://cs50tse.cs.dartmouth.edu/tse/letters/A.html
+score 1 doc 4: http://cs50tse.cs.dartmouth.edu/tse/letters/C.html
+
+Query: "breadth or this and first and fourier and this and the"
+score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
+
+Query: "page"
+score 1 doc 1: http://cs50tse.cs.dartmouth.edu/tse/letters/index.html
+
+Query: "canalise or depth and fourier and aguamas"
+no documents match
+
+Query: "home and fourier or traversal and tse and depth"
+score 1 doc 7: http://cs50tse.cs.dartmouth.edu/tse/letters/F.html
+
+Query: "graph and eniac or coding and tetrapneumonous or algorithm"
+score 1 doc 2: http://cs50tse.cs.dartmouth.edu/tse/letters/A.html
+
+Query: "home and computational and home"
+score 1 doc 4: http://cs50tse.cs.dartmouth.edu/tse/letters/C.html
+
+Query: "fast"
+score 1 doc 7: http://cs50tse.cs.dartmouth.edu/tse/letters/F.html
+
+Query: "playground and huffman and the and page"
+no documents match
+
+Query: "eniac and computational and for and search"
+no documents match
+
+Query: "fast and leases"
+no documents match
+
+Query: "depth"
+score 1 doc 5: http://cs50tse.cs.dartmouth.edu/tse/letters/D.html
+
+Query: "huffman and traversal or algorithm"
+score 1 doc 2: http://cs50tse.cs.dartmouth.edu/tse/letters/A.html
+
+
 # testing the querier with valgrind
 valgrind --leak-check=full --show-leak-kinds=all ./querier ../data/letters ../data/letters/lettersIndex < test_queries_mixed.txt
-==4032984== Memcheck, a memory error detector
-==4032984== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
-==4032984== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
-==4032984== Command: ./querier ../data/letters ../data/letters/lettersIndex
-==4032984== 
+==4039657== Memcheck, a memory error detector
+==4039657== Copyright (C) 2002-2024, and GNU GPL'd, by Julian Seward et al.
+==4039657== Using Valgrind-3.26.0 and LibVEX; rerun with -h for copyright info
+==4039657== Command: ./querier ../data/letters ../data/letters/lettersIndex
+==4039657== 
 Query Input Error: keywords 'and' and 'or' cannot be next to eachother or begin or end a query
 Query Input Error: keywords 'and' and 'or' cannot be next to eachother or begin or end a query
 Query Input Error: keywords 'and' and 'or' cannot be next to eachother or begin or end a query
@@ -143,14 +332,14 @@ Query: "title and search"
 score 1 doc 3: http://cs50tse.cs.dartmouth.edu/tse/letters/B.html
 score 1 doc 5: http://cs50tse.cs.dartmouth.edu/tse/letters/D.html
 
-==4032984== 
-==4032984== HEAP SUMMARY:
-==4032984==     in use at exit: 0 bytes in 0 blocks
-==4032984==   total heap usage: 418 allocs, 418 frees, 49,020 bytes allocated
-==4032984== 
-==4032984== All heap blocks were freed -- no leaks are possible
-==4032984== 
-==4032984== For lists of detected and suppressed errors, rerun with: -s
-==4032984== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+==4039657== 
+==4039657== HEAP SUMMARY:
+==4039657==     in use at exit: 0 bytes in 0 blocks
+==4039657==   total heap usage: 418 allocs, 418 frees, 49,020 bytes allocated
+==4039657== 
+==4039657== All heap blocks were freed -- no leaks are possible
+==4039657== 
+==4039657== For lists of detected and suppressed errors, rerun with: -s
+==4039657== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
 
 
