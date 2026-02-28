@@ -24,7 +24,8 @@ VALGRIND = valgrind --leak-check=full --show-leak-kinds=all
 valgrind: $(PROG) 
 	$(VALGRIND) ./querier ../data/letters ../data/letters/lettersIndex
 
-
+test:
+	bash -v testing.sh > testing.out 2>&1
 clean:
 	rm -f $(PROG) *.o *~ core
 	rm -f *~ *.o

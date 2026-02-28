@@ -95,7 +95,7 @@ int main(int argc, char *argv[]){
     // Verifying indexFilename is valid
     FILE *indexFile = fopen(indexFilename, "r");
     if (indexFile == NULL){
-        fprintf(stderr, "The indexFilename cannot be read\n");
+        fprintf(stderr, "Input Error: The indexFilename cannot be read\n");
         exit(1);
     }
 
